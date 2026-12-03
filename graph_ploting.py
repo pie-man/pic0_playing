@@ -1,4 +1,5 @@
 from picographics import PicoGraphics, DISPLAY_PICO_DISPLAY_2
+import time
 display = PicoGraphics(display=DISPLAY_PICO_DISPLAY_2, rotate=0)
 BLACK = display.create_pen(0, 0, 0)
 WHITE = display.create_pen(255, 255, 255)
@@ -293,6 +294,7 @@ def draw_key(
             display.text(f" {data_pair[2]} - ", x_shift, y_shift, scale=x_key_scale)
             key_no += 1
 
+
 def calculate_max_and_min_of_scales(logfile_names, log_files_dict, key_to_log_map):
     """A routine to loop through all the logs which are about to be plotted and find the minimum and maximum
     values for the x axis and the y values of all the lines being plotted."""
@@ -318,6 +320,36 @@ def calculate_max_and_min_of_scales(logfile_names, log_files_dict, key_to_log_ma
                     max_x = max(max_x, line[x_col])
                     line_count += 1
     return min_x, max_x, min_y, max_y, line_count
+
+def first_tickmark(min_time, time_index, tickmarks):
+    readable_time = time.localtime(min_time)
+    start_point = readable_time[time_index]
+    for count, marker in enumerate(tickmarks):
+        if marker > start_point:
+            # print(f"first marker will be {marker}")
+            break
+    else:
+        count += 1
+    return count
+
+def get_time_index(time_label):
+    if time_label == "year":
+        time_index = 0
+    elif time_label == "month":
+        time_index = 1
+    elif time_label == "date":
+        time_index = 2
+    elif time_label == "hours":
+        time_index = 3
+    elif time_label == "mins":
+        time_index = 4
+    elif time_label == "secs":
+        time_index = 5
+    elif time_label == "DoW":
+        time_index = 6
+    else:
+        time_index = 7
+    return time_index
 
 def plot_graphs(display, top_left_x, top_left_y, graph_window_width, graph_window_height,
                 log_files_dict, keys_to_plot, logfiles_used,
@@ -393,6 +425,8 @@ def plot_graphs(display, top_left_x, top_left_y, graph_window_width, graph_windo
     display.rectangle(x_axis_top_left_x, x_axis_top_left_y, graph_window_width, x_axis_height)
     display.set_pen(GREEN)
     display.line(x_axis_top_left_x + y_axis_label_width, x_axis_top_left_y + 5, graph_window_width, x_axis_top_left_y + 3)
+    time_index = get_time_index(x_axis_marker_scale)
+    first_marker_index = first_tickmark(min_x, time_index, x_axis_markers)
     if x_axis_marker_scale == "hours":
         period = 3600
     elif x_axis_marker_scale == "mins":
@@ -400,32 +434,20 @@ def plot_graphs(display, top_left_x, top_left_y, graph_window_width, graph_windo
     else:
         period = 300
     x_scale = max_x - min_x
-    print(f"X min = {min_x}, max = {max_x}, scale = {x_scale}")
-    units_covered = x_scale // period
-    print (f"units_covered = {units_covered}")
     tick_gap = (x_axis_markers[1] - x_axis_markers[0]) * period
-    tick_count = x_scale // tick_gap
+    tick_count = x_scale // tick_gap + 1
     first_tick_value = (((min_x -1) // tick_gap) + 1) * tick_gap
-    print(f"tick count = {tick_count}, first tick value = {first_tick_value}")
-    shift = min_x % tick_gap
-    for count, marker in enumerate(x_axis_markers):
-        if marker >= shift:
-            break
+    # print(f"tick count = {tick_count}, first tick value = {first_tick_value}")
     for boing in range(tick_count):
-        tick_index = (boing + count) % len(x_axis_markers)
+        tick_index = (boing + first_marker_index) % len(x_axis_markers)
         tick_label = f"{x_axis_markers[tick_index]}"
         tick_label_width = display.measure_text(tick_label)
         tick_value = first_tick_value + (boing * tick_gap)
         tick_offset = round((tick_value - min_x) * (x_axis_width / x_scale))
         x_point = tick_offset + x_axis_top_left_x + y_axis_label_width
-        print(f"x_point = {x_point}, tick_value = {tick_value}, tick_label = {tick_label}")
+        # print(f"x_point = {x_point}, tick_value = {tick_value}, tick_label = {tick_label}")
         display.line(x_point, x_axis_top_left_y, x_point, x_axis_top_left_y + 4)
         display.text(tick_label, x_point - tick_label_width//2, x_axis_top_left_y + margin)
-    # tick_gap = x_axis_width / (tick_count +1)
-    # for tick in range(1,tick_count + 1):
-    space_left = max(y_axis_label_width, (y_axis_label_width + graph_window_width - display.measure_text(text, x_label_scale)) // 2)
-    # text_start = x_axis_top_left_x + space_left
-    # display.text(text, text_start, x_axis_top_left_y + margin )
     display.update()
 
     # Step eight: Draw the key daddio....
