@@ -163,7 +163,7 @@ def generate_tick_marks(display, top_left_x, top_left_y, plot_width, plot_height
     else:
         natural_dp = 0
     tickmarks = [f"{baseline + (x * tick_increment):.{natural_dp}f}{units}" for x in range(no_of_ticks)]
-    print(f"{tickmarks}")
+    # print(f"{tickmarks}")
     #=-
     tickmarks = [f"{baseline + (x * tick_increment):.{natural_dp}f}{units}" for x in range(no_of_ticks)]
     tick_widths = [display.measure_text(text, scale) + 5 for text in tickmarks]
@@ -388,20 +388,44 @@ def plot_graphs(display, top_left_x, top_left_y, graph_window_width, graph_windo
     x_label_scale = 2
     x_axis_top_left_x = top_left_x
     x_axis_top_left_y = top_left_y + remaining_graph_window_height
-    graph_window_width = graph_window_width
     x_axis_width = graph_window_width - y_axis_label_width
     display.set_pen(BLACK)
     display.rectangle(x_axis_top_left_x, x_axis_top_left_y, graph_window_width, x_axis_height)
     display.set_pen(GREEN)
-    display.line(x_axis_top_left_x + y_axis_label_width, x_axis_top_left_y + 3, graph_window_width, x_axis_top_left_y + 3)
-    tick_count = 6
-    tick_gap = x_axis_width / (tick_count +1)
-    for tick in range(1,tick_count + 1):
-        x_point = round(tick * tick_gap) + x_axis_top_left_x + y_axis_label_width
+    display.line(x_axis_top_left_x + y_axis_label_width, x_axis_top_left_y + 5, graph_window_width, x_axis_top_left_y + 3)
+    if x_axis_marker_scale == "hours":
+        period = 3600
+    elif x_axis_marker_scale == "mins":
+        period = 60
+    else:
+        period = 300
+    x_scale = max_x - min_x
+    print(f"X min = {min_x}, max = {max_x}, scale = {x_scale}")
+    units_covered = x_scale // period
+    print (f"units_covered = {units_covered}")
+    tick_gap = (x_axis_markers[1] - x_axis_markers[0]) * period
+    tick_count = x_scale // tick_gap
+    first_tick_value = (((min_x -1) // tick_gap) + 1) * tick_gap
+    print(f"tick count = {tick_count}, first tick value = {first_tick_value}")
+    shift = min_x % tick_gap
+    for count, marker in enumerate(x_axis_markers):
+        if marker >= shift:
+            break
+    for boing in range(tick_count):
+        tick_index = (boing + count) % len(x_axis_markers)
+        tick_label = f"{x_axis_markers[tick_index]}"
+        tick_label_width = display.measure_text(tick_label)
+        tick_value = first_tick_value + (boing * tick_gap)
+        tick_offset = round((tick_value - min_x) * (x_axis_width / x_scale))
+        x_point = tick_offset + x_axis_top_left_x + y_axis_label_width
+        print(f"x_point = {x_point}, tick_value = {tick_value}, tick_label = {tick_label}")
         display.line(x_point, x_axis_top_left_y, x_point, x_axis_top_left_y + 4)
+        display.text(tick_label, x_point - tick_label_width//2, x_axis_top_left_y + margin)
+    # tick_gap = x_axis_width / (tick_count +1)
+    # for tick in range(1,tick_count + 1):
     space_left = max(y_axis_label_width, (y_axis_label_width + graph_window_width - display.measure_text(text, x_label_scale)) // 2)
-    text_start = x_axis_top_left_x + space_left
-    display.text(text, text_start, x_axis_top_left_y + margin )
+    # text_start = x_axis_top_left_x + space_left
+    # display.text(text, text_start, x_axis_top_left_y + margin )
     display.update()
 
     # Step eight: Draw the key daddio....
